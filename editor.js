@@ -1,7 +1,8 @@
-(function(){
+(async function(){
  'use strict';
  const M=window.SalonModel,clone=M.clone;
- const base=M.normalize(window.DOTORI_CONTENT,window.DOTORI_ROOMS);
+ let initial;try{initial=await window.SalonFreshData.read();}catch(e){document.getElementById('status').textContent='최신 자료 확인에 실패했습니다. '+e.message+' 편집·공개를 시작하지 않았습니다.';document.getElementById('status').classList.add('error');return;}
+ let base=M.clone(initial.state),lastExported=null;
  let state=clone(base),page='foyer',pending=new Map(),objectURLs=new Map(),previewTimer,draftTimer,dirty=false,fieldId=0,saving=false;
  const form=document.getElementById('editor-form'),frame=document.getElementById('site-preview'),status=document.getElementById('status');
  const targetOrigin=location.protocol==='file:'?'*':location.origin;
@@ -92,34 +93,50 @@
  }
  function script(name,data){return '/* edit.html에서 내보낸 도토리 살롱 설정입니다. */\nwindow.'+name+' = '+JSON.stringify(data,null,2).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029')+';\n';}
  function usedPhotos(){return new Set(M.keys.flatMap(k=>state.rooms.rooms[k].posts.map(p=>p.image)));}
- function backup(){return {format:'dotori-salon-v2',home:state.home,rooms:state.rooms};}
+ function backup(){return {format:'dotori-salon-v2',home:state.home,rooms:state.rooms,base:M.clone(base),savedAt:new Date().toISOString()};}
  function download(blob,name){const url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
  document.getElementById('export').addEventListener('click',async()=>{
   if(saving)return;const errors=validate();if(errors.length){message(errors.slice(0,4).join(' / '),true);status.scrollIntoView({block:'center',behavior:'smooth'});return;}
-  saving=true;const b=document.getElementById('export');b.disabled=true;message('사진과 설정을 ZIP으로 묶고 있습니다.');
-  try{const files=[{name:'content.js',data:script('DOTORI_CONTENT',state.home)},{name:'rooms-content.js',data:script('DOTORI_ROOMS',state.rooms)},{name:'dotori-settings.json',data:JSON.stringify(backup(),null,2)}];for(const name of usedPhotos())if(pending.has(name))files.push({name,data:pending.get(name)});const zip=await window.SalonZip.create(files);download(zip,'dotori-changes-'+new Date().toISOString().replace(/[:.]/g,'-')+'.zip');dirty=false;await saveDraft();message('ZIP을 내려받았습니다. 압축을 풀고 안의 content.js · rooms-content.js · assets 폴더 내용을 GitHub 저장소 맨 위에 올려주세요. 기존 사진은 지우지 마세요.');}
-  catch(e){message('ZIP을 만들지 못했습니다. '+e.message,true);}finally{saving=false;b.disabled=false;}
+  saving=true;const b=document.getElementById('export');b.disabled=true;form.inert=true;document.querySelector('.page-tabs').inert=true;document.querySelector('.toolbar').inert=true;message('최신 저장본과 변경 내용을 확인하고 있습니다.');
+  try{
+   const latest=(await window.SalonFreshData.read()).state,equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+   for(const key of ['home','rooms'])if(equal(state[key],latest[key]))base[key]=clone(latest[key]);
+   if(lastExported)for(const key of ['home','rooms'])if(equal(latest[key],lastExported[key]))base[key]=clone(latest[key]);
+   const changedFiles=['home','rooms'].filter(key=>!equal(state[key],base[key]));
+   if(!changedFiles.length){message('공개 자료와 같은 내용입니다. 보관하려면 작업 백업 ZIP 받기를 사용해 주세요.');return;}
+   const conflicts=changedFiles.filter(key=>!equal(latest[key],base[key]));
+   if(conflicts.length){await saveDraft();message('다른 저장본이 먼저 반영되어 공개용 ZIP 생성을 멈췄습니다. 작업 백업 ZIP을 받아 현재 입력을 보관하고, 새 탭에서 최신 자료를 확인해 주세요. 이전 내용으로 덮어쓰지 않았습니다.',true);return;}
+   const files=[];if(changedFiles.includes('home'))files.push({name:'content.js',data:script('DOTORI_CONTENT',state.home)});else state.home=clone(latest.home);
+   if(changedFiles.includes('rooms'))files.push({name:'rooms-content.js',data:script('DOTORI_ROOMS',state.rooms)});else state.rooms=clone(latest.rooms);
+   base=clone(latest);files.push({name:'dotori-settings.json',data:JSON.stringify(backup(),null,2)});
+   for(const name of usedPhotos())if(pending.has(name))files.push({name,data:pending.get(name)});
+   const zip=await window.SalonZip.create(files);download(zip,'dotori-changes-'+new Date().toISOString().replace(/[:.]/g,'-')+'.zip');lastExported=clone(state);dirty=false;await saveDraft();
+   renderForm();updatePreview();message('ZIP을 내려받았습니다. 이번에 수정한 설정 파일과 새 사진만 담았습니다. 압축을 푼 내용물을 업로드하고 기존 파일·사진은 지우지 마세요.');
+  }
+  catch(e){message('ZIP을 만들지 못했습니다. '+e.message,true);}finally{saving=false;b.disabled=false;form.inert=false;document.querySelector('.page-tabs').inert=false;document.querySelector('.toolbar').inert=false;}
  });
+ document.getElementById('backup').addEventListener('click',async()=>{try{const files=[{name:'dotori-settings.json',data:JSON.stringify(backup(),null,2)}];for(const name of usedPhotos())if(pending.has(name))files.push({name,data:pending.get(name)});download(await window.SalonZip.create(files),'dotori-work-backup-'+Date.now()+'.zip');dirty=false;message('입력 중인 작업 백업을 받았습니다. 공개용 설정 파일은 포함하지 않았습니다. 이전 작업 ZIP 불러오기로 다시 열 수 있습니다.');}catch(e){message('백업을 만들지 못했습니다. '+e.message,true);}});
  document.getElementById('import-zip').addEventListener('change',async e=>{
   const f=e.target.files[0];if(!f)return;if(dirty&&!confirm('지금 편집 중인 내용을 대신하여 이전 ZIP의 작업을 불러올까요?')){e.target.value='';return;}
   try{const files=await window.SalonZip.read(f),bytes=files.get('dotori-settings.json');if(!bytes)throw Error('이 편집기에서 받은 수정 파일 ZIP을 골라주세요.');const data=JSON.parse(new TextDecoder().decode(bytes));if(data.format!=='dotori-salon-v2'||!data.home||!data.rooms)throw Error('도토리 살롱 설정을 찾지 못했습니다.');
-   const next=M.normalize(data.home,data.rooms);assertState(next);cleanupURLs();pending=new Map();objectURLs=new Map();state=next;
+   const next=M.normalize(data.home,data.rooms);assertState(next);if(!data.base){message('이전 버전 ZIP에는 작성 기준 정보가 없습니다. 덮어쓰기를 막기 위해 불러오지 않았습니다. 필요한 문구는 ZIP 안 dotori-settings.json에서 확인해 현재 작업에 복사해 주세요.',true);return;}const importBase=M.normalize(data.base.home,data.base.rooms);cleanupURLs();pending=new Map();objectURLs=new Map();state=next;base=clone(importBase);lastExported=null;
    for(const [name,bytes] of files)if(M.imagePath(name,false)){const type={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',gif:'image/gif'}[name.split('.').pop().toLowerCase()];const blob=new Blob([bytes],{type});pending.set(name,blob);objectURLs.set(name,URL.createObjectURL(blob));}
    dirty=true;renderForm();updatePreview();await saveDraft();message('이전 ZIP의 문구·사진을 불러왔습니다. 기존 공개 사진은 사이트에 그대로 있어야 보입니다.');
   }catch(err){message('작업을 불러오지 못했습니다. '+err.message,true);}finally{e.target.value='';}
  });
  function assertState(s){for(const v of Object.values(s.home))if(v!==null&&typeof v!=='string'&&typeof v!=='object')throw Error('설정 형식을 확인해 주세요.');for(const k of M.keys){const d=s.rooms.rooms[k];if(typeof s.home.rooms[k].title!=='string'||typeof d.intro!=='string'||typeof d.guide.text!=='string'||!d.posts.every(p=>typeof p.id==='string'&&typeof p.title==='string'&&typeof p.url==='string'))throw Error('설정 형식을 확인해 주세요.');}}
  function cleanupURLs(){for(const url of objectURLs.values())URL.revokeObjectURL(url);}
- document.querySelectorAll('.page-tabs button').forEach(b=>b.addEventListener('click',()=>{page=b.dataset.page;renderTabs();renderForm();frame.src=(page==='foyer'?'index':page)+'.html?preview=1&v=2.2';}));
+ document.querySelectorAll('.page-tabs button').forEach(b=>b.addEventListener('click',()=>{page=b.dataset.page;renderTabs();renderForm();frame.src=(page==='foyer'?'index':page)+'.html?preview=1&v=2.3';}));
  document.getElementById('preview-width').addEventListener('change',e=>frame.style.width=e.target.value+'px');
- document.getElementById('reset').addEventListener('click',async()=>{if(!confirm('지금 입력한 내용을 버리고 이 편집기를 열 때 불러온 파일의 설정으로 돌아갈까요? 아직 업로드하지 않은 변경은 사라집니다.'))return;cleanupURLs();pending=new Map();objectURLs=new Map();state=clone(base);dirty=false;renderForm();updatePreview();await saveDraft();message('이 편집기를 처음 열었을 때의 파일 설정으로 돌아왔습니다.');});
+ document.getElementById('reset').addEventListener('click',async()=>{if(!confirm('지금 입력한 내용을 버리고 최신 공개 자료로 돌아갈까요? 먼저 작업 백업 ZIP으로 보관할 수 있습니다.'))return;let fresh;try{fresh=await window.SalonFreshData.read();}catch(e){message('최신 자료를 확인하지 못해 되돌리기를 멈췄습니다. '+e.message,true);return;}cleanupURLs();pending=new Map();objectURLs=new Map();base=clone(fresh.state);state=clone(base);lastExported=null;dirty=false;renderForm();updatePreview();await saveDraft();message('방금 확인한 최신 공개 설정으로 돌아왔습니다.');});
  form.addEventListener('submit',e=>e.preventDefault());window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
  let dbPromise;
  function db(){if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{if(!window.indexedDB){reject(Error('이 브라우저에서는 기기 초안 보관이 지원되지 않습니다.'));return;}const request=indexedDB.open('dotori-salon-editor',1);request.onupgradeneeded=()=>request.result.createObjectStore('drafts');request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});return dbPromise;}
  const draftKey=location.pathname.replace(/edit\.html$/,'');
- async function saveDraft(){try{const database=await db(),used=usedPhotos(),photos=[...pending.entries()].filter(([name])=>used.has(name));await new Promise((resolve,reject)=>{const tx=database.transaction('drafts','readwrite');tx.objectStore('drafts').put({state:clone(state),photos,updatedAt:Date.now()},draftKey);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}catch{message('미리보기는 정상입니다. 이 브라우저에는 초안을 보관할 수 없으니 창을 닫기 전에 ZIP을 받아주세요.');}}
+ async function saveDraft(){try{const database=await db(),used=usedPhotos(),photos=[...pending.entries()].filter(([name])=>used.has(name));await new Promise((resolve,reject)=>{const tx=database.transaction('drafts','readwrite');tx.objectStore('drafts').put({state:clone(state),base:clone(base),photos,updatedAt:Date.now()},draftKey);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}catch{message('미리보기는 정상입니다. 이 브라우저에는 초안을 보관할 수 없으니 창을 닫기 전에 ZIP을 받아주세요.');}}
  async function getDraft(){try{const database=await db();return await new Promise((resolve,reject)=>{const request=database.transaction('drafts','readonly').objectStore('drafts').get(draftKey);request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});}catch{return null;}}
  const restore=document.getElementById('restore-draft');getDraft().then(draft=>{if(draft&&JSON.stringify(draft.state)!==JSON.stringify(base)){restore.hidden=false;restore.textContent='기기에 남은 초안 복원 · '+new Date(draft.updatedAt).toLocaleString('ko-KR');}});
- restore.addEventListener('click',async()=>{const draft=await getDraft();if(!draft)return;if(dirty&&!confirm('지금 입력한 내용 대신 기기에 남아 있는 초안을 불러올까요?'))return;cleanupURLs();state=M.normalize(draft.state.home,draft.state.rooms);pending=new Map(draft.photos||[]);objectURLs=new Map([...pending].map(([name,blob])=>[name,URL.createObjectURL(blob)]));dirty=true;renderForm();updatePreview();message('기기에 남은 초안을 복원했습니다. 공개하려면 ZIP을 받아 GitHub에 올려주세요.');});
- renderTabs();renderForm();
-})();
+ restore.addEventListener('click',async()=>{const draft=await getDraft();if(!draft)return;if(!draft.base){message('이전 버전의 기기 초안은 덮어쓰기 보호를 위해 복원하지 않았습니다. 현재 공개 자료부터 편집해 주세요.',true);return;}if(dirty&&!confirm('지금 입력한 내용 대신 기기에 남아 있는 초안을 불러올까요?'))return;cleanupURLs();state=M.normalize(draft.state.home,draft.state.rooms);base=M.normalize(draft.base.home,draft.base.rooms);lastExported=null;pending=new Map(draft.photos||[]);objectURLs=new Map([...pending].map(([name,blob])=>[name,URL.createObjectURL(blob)]));dirty=true;renderForm();updatePreview();message('기기에 남은 초안을 복원했습니다. 공개하려면 ZIP을 받아 GitHub에 올려주세요.');});
+ document.getElementById('export').disabled=false;message('최신 저장본을 확인했습니다. 수정한 파일만 내보내며, 저장 직전에도 다른 변경이 있는지 확인합니다.');
+ renderTabs();renderForm();updatePreview();
+})().catch(e=>{document.getElementById('status').textContent='편집 준비에 실패했습니다. '+e.message;document.getElementById('export').disabled=true;});
