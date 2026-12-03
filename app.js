@@ -23,6 +23,8 @@
   }
   function apply(data){
     current=data;
+    const noteFont=['serif','brush','pen'].includes(data.noteFont)?data.noteFont:'serif';
+    document.querySelector('.note-handwriting').dataset.font=noteFont;
     document.querySelectorAll('[data-text]').forEach(el=>{
       const key=el.dataset.text;
       el.textContent=typeof data[key]==='string'?data[key]:defaults[key];
