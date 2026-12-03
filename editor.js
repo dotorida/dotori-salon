@@ -33,6 +33,7 @@
    if(['title','subtitle'].includes(path)||path.endsWith('.title'))input.required=true;
    const hint=document.createElement('small');hint.textContent=type==='url'?'https://로 시작하는 주소 또는 research.html 같은 파일명. 비우면 준비 중 안내를 엽니다.':'최대 '+max+'자 · 길면 줄바꿈되므로 오른쪽 미리보기를 확인하세요.';
    if(type==='font-select')hint.textContent='관찰일지 아래 문장에만 적용됩니다. 제목·메뉴의 글꼴은 그대로입니다. 선택 후 미리보기에서 비교하세요.';
+   if(path==='noteText')hint.textContent='최대 48자 · 월계수 안쪽에 최대 두 줄로 표시하고, 길면 글자 크기를 조금 줄입니다. 그래도 넘치면 …로 줄여 보이며, 메모를 누르면 전체 문장을 읽을 수 있습니다.';
    if(type==='url')input.inputMode='url';
    const changed=()=>{input.setCustomValidity(type==='url'&&!validUrl(input.value)?'https:// 주소 또는 영문 HTML 파일명을 입력해 주세요.':'');update();status.textContent='문구·글꼴은 미리보기만 바뀌었습니다. 파일 다운로드 → GitHub에 업로드해야 공개됩니다.';};
    input.addEventListener('input',changed);

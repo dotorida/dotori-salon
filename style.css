@@ -25,11 +25,12 @@ a{color:inherit}button{font:inherit;color:inherit}
 .passage .room-description{font-size:3.3cqw}
 .badge{background:#ead4b2cf;color:#694327;padding:0 1.9cqw;border-radius:3cqw;font-size:2.55cqw;line-height:1.6;letter-spacing:.12em}
 [hidden]{display:none!important}
-.butler-note{position:absolute;left:20%;width:59%;top:84.2%;height:8.25%;padding:0;background:none;border:0;cursor:pointer;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:.8cqw;outline-offset:4px;border-radius:12px}
-.note-title{font-size:4.65cqw;font-weight:700;line-height:1.35;letter-spacing:-.025em}
-.note-handwriting{font-family:SalonSerif,serif;font-size:3.6cqw;font-weight:400;line-height:1.4;transform:none;letter-spacing:0;color:#593720;text-wrap:balance}
-.note-handwriting[data-font="brush"]{font-family:ButlerHand,cursive;font-size:4.5cqw;line-height:1.2;transform:rotate(-2deg);letter-spacing:-.035em}
-.note-handwriting[data-font="pen"]{font-family:ButlerPen,cursive;font-size:4.5cqw;line-height:1.3;transform:none;letter-spacing:0}
+.butler-note{position:absolute;left:20%;width:59%;top:84%;height:8.8%;padding:0;background:none;border:0;cursor:pointer;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:.55cqw;outline-offset:4px;border-radius:12px}
+.note-title{display:block;max-width:70%;font-size:clamp(13px,4.1cqw,24.6px);font-weight:700;line-height:1.25;letter-spacing:-.025em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0}
+/* 글자는 월계수 안쪽에만 배치하고 최대 두 줄로 표시합니다. */
+.note-handwriting{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;width:64%;max-height:2.6em;min-width:0;flex-shrink:0;overflow:hidden;overflow-wrap:anywhere;word-break:keep-all;white-space:pre-line;text-align:center;font-family:SalonSerif,serif;font-size:clamp(12px,3.35cqw,20.1px);font-weight:400;line-height:1.3;transform:none;letter-spacing:0;color:#593720;text-wrap:wrap}
+.note-handwriting[data-font="brush"]{font-family:ButlerHand,cursive;font-size:clamp(12px,4.3cqw,25.8px)}
+.note-handwriting[data-font="pen"]{font-family:ButlerPen,cursive;font-size:clamp(12px,4.3cqw,25.8px)}
 .site-footer{max-width:560px;margin:0 auto;padding:18px 22px 28px;text-align:center;font-size:12px;line-height:1.8;color:#70503d}
 .site-footer p{margin:0 0 8px}.site-footer a{text-underline-offset:4px}
 .skip{position:absolute;left:8px;top:-70px;padding:10px;background:white;z-index:10}.skip:focus{top:8px}
@@ -38,7 +39,7 @@ dialog{width:min(90vw,430px);padding:0;border:1px solid var(--gold);border-radiu
 dialog::backdrop{background:#271c23a6;backdrop-filter:blur(3px)}
 .dialog-content{margin:8px;padding:24px 20px;border:1px solid #d8bc86;border-radius:12px;text-align:center}
 .eyebrow{font-size:10px;letter-spacing:.16em;color:#916e45}.dialog-content h2{color:var(--wine);font-size:22px;margin:18px 0}
-.dialog-content>p:not(.eyebrow){font-family:system-ui,sans-serif;line-height:1.9;font-size:14px;white-space:pre-line}
+.dialog-content>p:not(.eyebrow){font-family:system-ui,sans-serif;line-height:1.9;font-size:14px;white-space:pre-line;overflow-wrap:anywhere}
 .dialog-content a{display:block;margin:22px 0;font-size:14px;text-underline-offset:4px}
 .dialog-content button{padding:12px 20px;background:var(--wine);border:0;color:#fff6e9;border-radius:7px;cursor:pointer;min-height:44px}
 .no-script{max-width:600px;margin:auto;padding:20px;text-align:center}
