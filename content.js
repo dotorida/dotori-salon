@@ -1,4 +1,4 @@
-/* edit.html에서 내려받은 도토리 살롱 문구 파일입니다. */
+/* edit.html에서 내보낸 도토리 살롱 설정입니다. */
 window.DOTORI_CONTENT = {
   "wordmark": "DOTORI SALON",
   "title": "도토리 살롱",
@@ -7,6 +7,7 @@ window.DOTORI_CONTENT = {
   "question": "어떤 곳을 구경하시겠습니까?",
   "noteTitle": "집사의 관찰일지",
   "noteText": "이번에는 물속에서 발견되셨습니다.\n다음엔 대체 어디에서...ㅠㅠ",
+  "noteFont": "pen",
   "noteUrl": "",
   "footer": "좋아하는 것을 도토리처럼 모으는 다람 아갓쉬의 작은 살롱.",
   "instagramUrl": "https://www.instagram.com/dotori.da/",
@@ -30,6 +31,5 @@ window.DOTORI_CONTENT = {
       "badge": "",
       "url": ""
     }
-  },
-  "noteFont": "pen"
+  }
 };
