@@ -22,7 +22,7 @@ window.DOTORI_CONTENT = {
     },
     "reception": {
       "title": "아갓쉬의 응접실",
-      "description": "취향 입문 가이드",
+      "description": "레이디의 취미 수업",
       "badge": "준비 중",
       "url": ""
     },
