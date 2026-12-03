@@ -41,6 +41,8 @@ dialog::backdrop{background:#271c23a6;backdrop-filter:blur(3px)}
 .eyebrow{font-size:10px;letter-spacing:.16em;color:#916e45}.dialog-content h2{color:var(--wine);font-size:22px;margin:18px 0}
 .dialog-content>p:not(.eyebrow){font-family:system-ui,sans-serif;line-height:1.9;font-size:14px;white-space:pre-line;overflow-wrap:anywhere}
 .dialog-content a{display:block;margin:22px 0;font-size:14px;text-underline-offset:4px}
+.dialog-content .note-related-link{display:flex;justify-content:center;align-items:center;min-height:46px;max-width:100%;margin:22px 0 14px;padding:12px 16px;border:1px solid #b98740;border-radius:12px;background:linear-gradient(#fff9ed,#f6e2c2);color:var(--wine);font-weight:700;font-size:15px;line-height:1.7;text-decoration:none;white-space:pre-line;overflow-wrap:anywhere;word-break:keep-all;box-shadow:0 2px 5px #85551f15}
+.dialog-content .note-related-link:hover{background:#f1d7af}.dialog-content .note-related-link:focus-visible{outline-offset:3px}
 .dialog-content button{padding:12px 20px;background:var(--wine);border:0;color:#fff6e9;border-radius:7px;cursor:pointer;min-height:44px}
 .no-script{max-width:600px;margin:auto;padding:20px;text-align:center}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}

@@ -44,6 +44,11 @@
     const link=document.getElementById('dialog-instagram');
     link.href=safeUrl(current.instagramUrl)||defaults.instagramUrl;
     link.textContent='인스타그램 구경하기 ↗';
+    const related=document.getElementById('dialog-note-link');
+    const relatedUrl=safeUrl(current.noteUrl);
+    related.hidden=!relatedUrl;
+    related.textContent=(typeof current.noteLinkLabel==='string'&&current.noteLinkLabel.trim())||'관련 기록 보러 가기';
+    if(relatedUrl)related.href=relatedUrl;else related.removeAttribute('href');
     if(!dialog.open)dialog.showModal();
   }
   function apply(data){
@@ -69,10 +74,7 @@
     queueNoteFit();
   }
   document.getElementById('note-button').addEventListener('click',e=>{
-    const url=safeUrl(current.noteUrl);
-    if(url&&note.dataset.truncated!=='true'){window.location.assign(url);return;}
     showNote(current.noteTitle,current.noteText,e.currentTarget);
-    if(url){const link=document.getElementById('dialog-instagram');link.href=url;link.textContent='관련 기록 보러 가기 ↗';}
   });
   document.getElementById('dialog-close').addEventListener('click',()=>dialog.close());
   dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});
