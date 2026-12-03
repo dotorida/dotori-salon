@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f8eddb">
+  <meta name="description" content="좋아하는 것을 도토리처럼 모으는 다람 아갓쉬의 작은 살롱. 티타임 기록과 취향 입문, 별난 취미생활을 만나보세요.">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>도토리 살롱 | 과몰입 아갓쉬의 저택</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <link rel="preload" href="assets/foyer.webp" as="image">
+  <script src="content.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#rooms">방 선택으로 바로 가기</a>
+  <main class="foyer" aria-label="도토리 살롱의 현관">
+    <header>
+      <p class="wordmark" data-text="wordmark">DOTORI SALON</p>
+      <h1 class="title" data-text="title">도토리 살롱</h1>
+      <p class="subtitle" data-text="subtitle">과몰입 아갓쉬의 저택</p>
+      <p class="greeting" data-text="greeting">어서 오십시오, 레이디.</p>
+      <p class="question" data-text="question">어떤 취향을 구경하시겠습니까?</p>
+    </header>
+    <nav id="rooms" aria-label="저택의 세 공간">
+      <a class="room research" href="#research" data-room="research">
+        <span class="room-copy"><span class="room-title">아갓쉬의 연구실</span><span class="room-description">티타임 기록</span><span class="badge" hidden></span></span>
+      </a>
+      <a class="room reception" href="#reception" data-room="reception">
+        <span class="room-copy"><span class="room-title">아갓쉬의 응접실</span><span class="room-description">취향 입문 가이드</span><span class="badge">준비 중</span></span>
+      </a>
+      <a class="room passage" href="#passage" data-room="passage">
+        <span class="room-copy"><span class="room-title">아갓쉬의 비밀 통로</span><span class="room-description">아갓쉬의 별난 취미생활</span><span class="badge" hidden></span></span>
+      </a>
+    </nav>
+    <button class="butler-note" id="note-button" type="button" aria-haspopup="dialog">
+      <span class="note-title" data-text="noteTitle">집사의 관찰일지</span>
+      <span class="note-handwriting" data-text="noteText">이번에는 물속에서 발견되셨습니다.</span>
+    </button>
+  </main>
+  <footer class="site-footer"><p data-text="footer">좋아하는 것을 도토리처럼 모으는 다람 아갓쉬의 작은 살롱.</p><a id="instagram-link" href="https://www.instagram.com/dotori.da/" target="_blank" rel="noopener noreferrer">Instagram · @dotori.da <span aria-hidden="true">↗</span></a></footer>
+  <dialog id="room-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-content"><p class="eyebrow">A NOTE FROM THE BUTLER</p><h2 id="dialog-title"></h2><p id="dialog-message"></p><a id="dialog-instagram" href="https://www.instagram.com/dotori.da/" target="_blank" rel="noopener noreferrer">인스타그램 구경하기 ↗</a><button id="dialog-close" type="button">현관으로 돌아가기</button></div>
+  </dialog>
+  <noscript><p class="no-script">방 안내를 열려면 JavaScript를 허용해 주세요. <a href="https://www.instagram.com/dotori.da/">인스타그램은 여기서 바로 구경하실 수 있습니다.</a></p></noscript>
+</body>
+</html>
