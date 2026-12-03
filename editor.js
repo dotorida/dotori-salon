@@ -12,7 +12,7 @@
  function set(path,v){const bits=path.split('.'),last=bits.pop();bits.reduce((o,k)=>o[k],state)[last]=v;changed();}
  function changed(){dirty=true;clearTimeout(previewTimer);previewTimer=setTimeout(updatePreview,120);clearTimeout(draftTimer);draftTimer=setTimeout(saveDraft,700);message('수정 중입니다. ZIP을 내려받아 GitHub에 올리면 공개 화면에 반영됩니다.');}
  function updatePreview(){const p=clone(state);for(const k of M.keys)for(const post of p.rooms.rooms[k].posts)if(objectURLs.has(post.image))post.image=objectURLs.get(post.image);frame.contentWindow.postMessage({type:'dotori-preview',content:p.home,roomsData:p.rooms},targetOrigin);}
- frame.addEventListener('load',()=>{try{const next=frame.contentDocument.body.dataset.page;if(next){page=next;renderTabs();renderForm();}}catch{}updatePreview();});
+ frame.addEventListener('load',()=>{try{const next=frame.contentDocument.body.dataset.page;if(next&&next!==page){page=next;renderTabs();renderForm();}}catch{}updatePreview();});
  function field(parent,labelText,path,type='text',hint='',opts={}){
   const label=el('label','field',labelText),input=el(type==='textarea'?'textarea':type==='select'?'select':'input');
   input.id='f-'+(++fieldId);input.name=path;label.htmlFor=input.id;
@@ -48,19 +48,28 @@
    const up=button(actions,'↑',()=>move(d.categories,i,-1));up.setAttribute('aria-label',c.label+' 위로');up.disabled=i===0;const down=button(actions,'↓',()=>move(d.categories,i,1));down.setAttribute('aria-label',c.label+' 아래로');down.disabled=i===d.categories.length-1;
    button(actions,'삭제',()=>{if(d.posts.some(p=>p.categoryIds.includes(c.id))&&!confirm('이 분류를 지울까요? 게시물은 전체 목록에 그대로 남습니다.'))return;d.categories.splice(i,1);for(const p of d.posts)p.categoryIds=p.categoryIds.filter(x=>x!==c.id);changed();renderForm();});categories.append(row);
   });button(categories,'+ 카테고리 추가',()=>{d.categories.push({id:uid(),label:'새 분야'});changed();renderForm();const inputs=form.querySelectorAll('.category-row input');inputs[inputs.length-1].focus();});
-  const posts=fieldset('게시물 · '+d.posts.length+'개');posts.append(el('p','hint','사진과 원문 주소를 넣고 공개 설정을 켜주세요. 추가한 순서대로 같은 페이지에서 세로로 스크롤됩니다. ↑ ↓로 순서를 바꿀 수 있습니다.'));
+  const posts=fieldset('게시물 · '+d.posts.length+'개');posts.append(el('p','hint','제목과 사진을 넣고 공개 설정을 켜주세요. 인스타그램 주소는 선택 사항입니다. ↑ ↓로 한 칸씩, 맨 위로·맨 아래로 버튼으로 처음이나 끝으로 옮길 수 있습니다.'));
   button(posts,'+ 새 게시물 추가',()=>{const p={id:uid(),title:'',summary:'',image:'',alt:'',url:'',categoryIds:[],published:false,hasDetails:false,detailTitle:'',details:''};d.posts.push(p);changed();renderForm();const item=document.getElementById('post-'+p.id);item.open=true;item.scrollIntoView({block:'center',behavior:'smooth'});item.querySelector('input[name$=".title"]').focus({preventScroll:true});},'primary');
   d.posts.forEach((p,i)=>renderPost(posts,p,i,prefix,d));
  }
  function move(array,i,delta){const j=i+delta;if(j<0||j>=array.length)return;[array[i],array[j]]=[array[j],array[i]];changed();renderForm();}
+ function movePost(posts,from,to){
+  if(from===to||to<0||to>=posts.length)return;
+  const openIds=[...form.querySelectorAll('.post-edit[open]')].map(e=>e.id);
+  const [post]=posts.splice(from,1);posts.splice(to,0,post);changed();renderForm();
+  for(const id of openIds){const item=document.getElementById(id);if(item)item.open=true;}
+  const item=document.getElementById('post-'+post.id);if(item){item.open=true;const heading=item.querySelector('summary');heading.tabIndex=-1;heading.focus({preventScroll:true});item.scrollIntoView({block:'nearest'});}
+ }
  function renderPost(parent,p,i,prefix,d){
   const path=prefix+'.posts.'+i,details=el('details','post-edit');details.id='post-'+p.id;
   const summary=el('summary','',(i+1)+'. '+(p.title||'제목 없는 새 게시물')+(p.published?' · 공개':' · 비공개 초안'));details.append(summary);
   const body=el('div','post-fields'),tools=el('div','post-tools');body.append(tools);
-  const up=button(tools,'↑ 위로',()=>move(d.posts,i,-1));up.disabled=i===0;const down=button(tools,'↓ 아래로',()=>move(d.posts,i,1));down.disabled=i===d.posts.length-1;
+  const first=button(tools,'맨 위로',()=>movePost(d.posts,i,0));first.disabled=i===0;
+  const up=button(tools,'↑ 위로',()=>movePost(d.posts,i,i-1));up.disabled=i===0;const down=button(tools,'↓ 아래로',()=>movePost(d.posts,i,i+1));down.disabled=i===d.posts.length-1;
+  const last=button(tools,'맨 아래로',()=>movePost(d.posts,i,d.posts.length-1));last.disabled=i===d.posts.length-1;
   button(tools,'게시물 삭제',()=>{if(!confirm('이 게시물을 목록에서 삭제할까요? 인스타그램 원문은 삭제되지 않습니다.'))return;d.posts.splice(i,1);changed();renderForm();},'small danger');
   const title=field(body,'게시물 제목',path+'.title');title.addEventListener('input',()=>summary.textContent=(i+1)+'. '+(p.title||'제목 없는 새 게시물')+(p.published?' · 공개':' · 비공개 초안'));
-  field(body,'짧은 소개 · 선택',path+'.summary','textarea','카드에 바로 표시되는 짧은 설명입니다.',{rows:2});field(body,'인스타그램 게시물 주소',path+'.url','text','프로필 주소 대신 해당 게시물의 p/ 또는 reel/ 주소를 넣어주세요.',{url:true});
+  field(body,'짧은 소개 · 선택',path+'.summary','textarea','카드에 바로 표시되는 짧은 설명입니다.',{rows:2});field(body,'인스타그램 게시물 주소 · 선택',path+'.url','text','비우면 홈페이지 자체 게시물이 됩니다. 주소를 넣을 때는 해당 게시물의 p/ 또는 reel/ 주소를 넣어주세요.',{url:true});
   const photo=el('div','photo-edit'),img=el('img');img.alt='선택한 대표 사진';if(p.image)img.src=objectURLs.get(p.image)||p.image;else img.hidden=true;const photoInputs=el('div'),label=el('label','','대표 사진 파일 선택'),file=el('input');file.type='file';file.accept='image/jpeg,image/png,image/webp,image/gif';file.setAttribute('aria-label','대표 사진 파일 선택');label.append(file);photoInputs.append(label,el('p','hint','JPG·PNG·WebP·GIF / 1장 최대 15MB. 가로·세로 비율을 유지합니다. HEIC는 JPG로 변환해 주세요.'));
   file.addEventListener('change',async()=>{const f=file.files[0];if(!f)return;try{if(!['image/jpeg','image/png','image/webp','image/gif'].includes(f.type))throw Error('JPG·PNG·WebP·GIF 사진을 골라주세요.');if(f.size>15*1024*1024)throw Error('사진 한 장은 15MB 이하로 준비해 주세요.');const url=URL.createObjectURL(f),test=new Image();try{await new Promise((resolve,reject)=>{test.onload=resolve;test.onerror=()=>reject(Error('사진을 읽지 못했습니다. 다른 이미지 파일을 골라주세요.'));test.src=url;});}catch(e){URL.revokeObjectURL(url);throw e;}
    const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif'}[f.type],name='assets/posts/'+uid()+'.'+ext;pending.set(name,f);objectURLs.set(name,url);p.image=name;p.width=test.naturalWidth;p.height=test.naturalHeight;img.src=url;img.hidden=false;changed();message('사진을 넣었습니다. 원본 비율 '+p.width+' × '+p.height+'px로 표시됩니다. ZIP에 사진도 함께 담깁니다.');
@@ -68,17 +77,17 @@
   field(body,'사진 설명 · 선택',path+'.alt','text','보조 기기로 읽거나 사진을 불러오지 못할 때 쓰는 설명입니다. 비우면 게시물 제목을 씁니다.');
   body.append(el('p','subheading','이 게시물의 카테고리 · 여러 개 선택 가능'));const tags=el('div','tag-options');
   for(const c of d.categories){const label=el('label','check'),box=el('input');box.type='checkbox';box.checked=p.categoryIds.includes(c.id);box.addEventListener('change',()=>{p.categoryIds=box.checked?[...p.categoryIds,c.id]:p.categoryIds.filter(x=>x!==c.id);changed();});label.append(box,document.createTextNode(c.label));tags.append(label);}if(!d.categories.length)tags.append(el('p','hint','카테고리를 먼저 추가하거나, 분류 없이 전체 목록에 넣을 수 있습니다.'));body.append(tags);
-  const detailFields=el('div');field(detailFields,'상세 팝업 제목 · 선택',path+'.detailTitle','text','비우면 게시물 제목을 씁니다.');field(detailFields,'내용 상세에 넣을 긴 글',path+'.details','textarea','인스타그램 캡션을 자동으로 가져오지는 않습니다. 이곳에 따로 적어주세요. 줄바꿈이 유지됩니다.',{rows:9});detailFields.hidden=!p.hasDetails;
+  const detailFields=el('div');field(detailFields,'상세 팝업 제목 · 선택',path+'.detailTitle','text','비우면 게시물 제목을 씁니다.');field(detailFields,'내용 상세에 넣을 긴 글',path+'.details','textarea','인스타그램 주소 없이도 이 글을 공개할 수 있습니다. 직접 입력한 글의 줄바꿈이 유지됩니다.',{rows:9});detailFields.hidden=!p.hasDetails;
   check(body,'「내용 상세」 버튼 표시',path+'.hasDetails',on=>detailFields.hidden=!on);body.append(detailFields);
   check(body,'방문자에게 이 게시물 공개',path+'.published',()=>{summary.textContent=(i+1)+'. '+(p.title||'제목 없는 새 게시물')+(p.published?' · 공개':' · 비공개 초안');});
-  body.append(el('p','hint','공개를 켜도 사진과 올바른 인스타그램 원문 주소가 있어야 미리보기에 나타납니다. 비공개 초안의 글도 파일에는 포함되므로 민감한 내용은 넣지 마세요.'));details.append(body);parent.append(details);
+  body.append(el('p','hint','제목과 사진이 있으면 인스타그램 주소 없이도 공개할 수 있습니다. 주소를 비우고 내용 상세를 켜면 사진을 눌러도 상세 글이 열립니다. 비공개 초안의 글도 파일에는 포함되므로 민감한 내용은 넣지 마세요.'));details.append(body);parent.append(details);
  }
  function validate(){
   const errors=[];if(!state.home.title.trim())errors.push('현관의 큰 제목을 입력해 주세요.');
   for(const path of ['instagramUrl','noteUrl'])if(state.home[path]&&!M.safeUrl(state.home[path]))errors.push(path==='instagramUrl'?'인스타그램 프로필 주소를 확인해 주세요.':'관찰일지의 연결 주소를 확인해 주세요.');
   for(const k of M.keys){const d=state.rooms.rooms[k];if(!state.home.rooms[k].title.trim())errors.push(k+' 방 이름을 입력해 주세요.');if(state.home.rooms[k].url&&!M.safeUrl(state.home.rooms[k].url))errors.push(state.home.rooms[k].title+'의 현관 연결 주소를 확인해 주세요.');
    if(d.categories.some(c=>!c.label.trim()))errors.push(state.home.rooms[k].title+'의 빈 카테고리 이름을 채워주세요.');
-   d.posts.forEach((p,i)=>{if(!p.published)return;const name=state.home.rooms[k].title+' '+(i+1)+'번째 게시물: ';if(!p.title.trim())errors.push(name+'제목을 넣어주세요.');if(!M.instagramUrl(p.url))errors.push(name+'인스타그램 게시물 주소를 확인해 주세요.');if(!M.imagePath(p.image,false))errors.push(name+'사진을 선택해 주세요.');if(p.hasDetails&&!p.details.trim())errors.push(name+'상세 내용을 입력하거나 내용 상세 버튼을 꺼주세요.');});
+   d.posts.forEach((p,i)=>{if(!p.published)return;const name=state.home.rooms[k].title+' '+(i+1)+'번째 게시물: ';if(!p.title.trim())errors.push(name+'제목을 넣어주세요.');if(String(p.url||'').trim()&&!M.instagramUrl(p.url))errors.push(name+'인스타그램 게시물 주소를 확인하거나 주소 칸을 비워주세요.');if(!M.imagePath(p.image,false))errors.push(name+'사진을 선택해 주세요.');if(p.hasDetails&&!p.details.trim())errors.push(name+'상세 내용을 입력하거나 내용 상세 버튼을 꺼주세요.');});
   }return errors;
  }
  function script(name,data){return '/* edit.html에서 내보낸 도토리 살롱 설정입니다. */\nwindow.'+name+' = '+JSON.stringify(data,null,2).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029')+';\n';}
@@ -101,7 +110,7 @@
  });
  function assertState(s){for(const v of Object.values(s.home))if(v!==null&&typeof v!=='string'&&typeof v!=='object')throw Error('설정 형식을 확인해 주세요.');for(const k of M.keys){const d=s.rooms.rooms[k];if(typeof s.home.rooms[k].title!=='string'||typeof d.intro!=='string'||typeof d.guide.text!=='string'||!d.posts.every(p=>typeof p.id==='string'&&typeof p.title==='string'&&typeof p.url==='string'))throw Error('설정 형식을 확인해 주세요.');}}
  function cleanupURLs(){for(const url of objectURLs.values())URL.revokeObjectURL(url);}
- document.querySelectorAll('.page-tabs button').forEach(b=>b.addEventListener('click',()=>{page=b.dataset.page;renderTabs();renderForm();frame.src=(page==='foyer'?'index':page)+'.html?preview=1&v=2.0';}));
+ document.querySelectorAll('.page-tabs button').forEach(b=>b.addEventListener('click',()=>{page=b.dataset.page;renderTabs();renderForm();frame.src=(page==='foyer'?'index':page)+'.html?preview=1&v=2.1';}));
  document.getElementById('preview-width').addEventListener('change',e=>frame.style.width=e.target.value+'px');
  document.getElementById('reset').addEventListener('click',async()=>{if(!confirm('지금 입력한 내용을 버리고 이 편집기를 열 때 불러온 파일의 설정으로 돌아갈까요? 아직 업로드하지 않은 변경은 사라집니다.'))return;cleanupURLs();pending=new Map();objectURLs=new Map();state=clone(base);dirty=false;renderForm();updatePreview();await saveDraft();message('이 편집기를 처음 열었을 때의 파일 설정으로 돌아왔습니다.');});
  form.addEventListener('submit',e=>e.preventDefault());window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
