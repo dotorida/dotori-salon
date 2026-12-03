@@ -61,22 +61,13 @@
       el.querySelector('.room-title').textContent=d.title;
       el.querySelector('.room-description').textContent=d.description;
       const badge=el.querySelector('.badge');badge.textContent=d.badge||'';badge.hidden=!d.badge;
-      el.href=safeUrl(d.url)||'#'+key;
+      el.href=safeUrl(d.url)||key+'.html';
     });
     const ig=document.getElementById('instagram-link');
     ig.href=safeUrl(data.instagramUrl)||defaults.instagramUrl;
     ig.textContent=(data.instagramLabel||defaults.instagramLabel)+' ↗';
     queueNoteFit();
   }
-  keys.forEach(key=>{
-    const el=document.querySelector('[data-room="'+key+'"]');
-    el.addEventListener('click',e=>{
-      const d=current.rooms[key];
-      if(safeUrl(d.url))return;
-      e.preventDefault();
-      showNote(d.title,'레이디, 이 공간은 아직 준비 중입니다.\n지금은 저택의 현관을 먼저 열어두었습니다.\n기록을 정리하는 대로 이곳에서 안내해 드리겠습니다.',el);
-    });
-  });
   document.getElementById('note-button').addEventListener('click',e=>{
     const url=safeUrl(current.noteUrl);
     if(url&&note.dataset.truncated!=='true'){window.location.assign(url);return;}

@@ -1,0 +1,18 @@
+:root{--wine:#681b33;--ink:#533927;--gold:#bc883e;--paper:#fff5e6}
+button,a,input,select,textarea{touch-action:manipulation}
+.butler-guide{position:fixed;right:max(14px,calc((100vw - 640px)/2 + 16px));bottom:calc(16px + env(safe-area-inset-bottom));z-index:20;width:76px;min-height:86px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;padding:8px 4px;background:#fff8ed;border:1px solid #b57831;border-radius:48% 48% 45% 45%;box-shadow:0 0 0 3px #fff3df,0 0 0 4px #d8aa68,0 4px 18px #67462335;cursor:pointer;color:#4d3023;font:700 11px SalonSerif,serif}
+.butler-guide img{width:42px;height:42px;display:block}.butler-guide:hover{background:#ffedce}.site-footer{padding-bottom:130px}
+.butler-guide.at-footer{position:relative;right:auto;bottom:auto;margin:0 0 24px auto;z-index:1}
+.salon-button{border:1px solid var(--gold);border-radius:22px;background:#fff6e7;color:var(--wine);font:700 13px SalonSerif,serif;padding:10px 15px;min-height:44px;display:inline-flex;justify-content:center;align-items:center;text-align:center;text-decoration:none;cursor:pointer;overflow-wrap:anywhere}
+.salon-button:hover{background:#f5e0c0}.salon-dialog{width:min(92vw,520px);max-width:520px;max-height:85dvh;padding:5px;border:1px solid #b47b30;border-radius:19px;background:#fff5e6;color:var(--ink);box-shadow:0 20px 80px #24132355;overflow:hidden}
+.salon-dialog::backdrop{background:#281b27a8;backdrop-filter:blur(4px)}
+.modal-shell{display:flex;flex-direction:column;max-height:calc(85dvh - 12px);border:1px solid #d9b477;border-radius:14px;overflow:hidden}
+.modal-header{padding:24px 48px 16px 24px;position:relative;flex:none;border-bottom:1px solid #debe8c;background:linear-gradient(#fff9ef,#fff0db)}
+.modal-header h2{margin:8px 0 0;font:700 23px/1.5 SalonSerif,serif;color:var(--wine);overflow-wrap:anywhere;word-break:keep-all}.modal-eyebrow{font:10px/1.5 Georgia,serif;letter-spacing:.12em;color:#866334;margin:0}
+.modal-x{position:absolute;right:6px;top:8px;width:44px;height:44px;border:0;background:none;color:var(--wine);font:28px/1 system-ui;cursor:pointer}
+.modal-body{overflow-y:auto;overscroll-behavior:contain;min-height:0;padding:24px;font:15px/1.95 system-ui,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;-webkit-overflow-scrolling:touch}
+.modal-footer{flex:none;display:flex;gap:10px;justify-content:flex-end;padding:14px 18px;border-top:1px solid #debe8c;background:#fff3e1}.modal-footer .salon-button:last-child{background:#681b33;color:#fff8ed}
+body.modal-open{position:fixed;width:100%;overflow:hidden}
+body>dialog:not(.salon-dialog){max-height:85dvh;overflow:auto;overscroll-behavior:contain}
+[hidden]{display:none!important}:focus-visible{outline:3px solid #7c3254;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
